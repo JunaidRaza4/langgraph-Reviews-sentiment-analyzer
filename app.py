@@ -5,13 +5,17 @@ from datetime import datetime
 from typing import Literal, TypedDict
 
 import streamlit as st
-from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-load_dotenv()
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv()
+except Exception:
+    pass
 
 st.set_page_config(
     page_title="PulseGraph AI — Sentiment Studio",
@@ -199,6 +203,11 @@ class ReviewState(TypedDict):
 
 
 def get_api_key() -> str:
+    try:
+        if "GOOGLE_API_KEY" in st.secrets:
+            return str(st.secrets["GOOGLE_API_KEY"]).strip()
+    except Exception:
+        pass
     return os.getenv("GOOGLE_API_KEY", "").strip()
 
 
@@ -305,7 +314,9 @@ st.markdown(
 
 api_key = get_api_key()
 if not api_key:
-    st.error("`.env` file mein `GOOGLE_API_KEY` nahi mili. `.env` check karke app restart karein.")
+    st.error(
+        "`GOOGLE_API_KEY` nahi mili. Local par `.env` file aur Streamlit Cloud par Secrets mein `GOOGLE_API_KEY` set karein."
+    )
     st.stop()
 
 workflow = build_workflow(api_key, model_choice)
